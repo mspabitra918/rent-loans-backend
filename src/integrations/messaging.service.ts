@@ -42,11 +42,11 @@ export class MessagingService {
     if (!res.ok) throw new Error(`Twilio returned HTTP ${res.status}`);
   }
 
-  async email(to: string, subject: string, text: string): Promise<void> {
+  async email(to: string, subject: string, text: string, html?: string): Promise<void> {
     if (!this.mailer) {
       this.logger.log(`[dev email] ${subject}`);
       return;
     }
-    await this.mailer.sendMail({ from: { name: this.config.getOrThrow<string>('FROM_NAME'), address: this.config.getOrThrow<string>('FROM_EMAIL') }, to, subject, text });
+    await this.mailer.sendMail({ from: { name: this.config.getOrThrow<string>('FROM_NAME'), address: this.config.getOrThrow<string>('FROM_EMAIL') }, to, subject, text, html });
   }
 }

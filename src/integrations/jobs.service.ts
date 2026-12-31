@@ -2,15 +2,17 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Interval } from "@nestjs/schedule";
 import { InjectModel } from "@nestjs/sequelize";
+import { waitUntil } from "@vercel/functions";
 import { literal, Op, Transaction } from "sequelize";
 import type { LeadStatus } from "../common/constants";
 import { CryptoService } from "../common/crypto.service";
 import { SettingsService } from "../common/settings.service";
 import { Job, Lead, LeadConsent } from "../models";
+import { confirmationEmail } from "./confirmation-email";
 import { postJson, SkipJob } from "./http";
 import { MessagingService } from "./messaging.service";
 import { MetaService } from "./meta.service";
-import { CONFIRMATION_EMAIL, STATUS_EMAILS } from "./status-emails";
+import { STATUS_EMAILS } from "./status-emails";
 
 export type JobType =
   | "crm_sync"
@@ -28,7 +30,8 @@ const LEASE_MS = 120_000;
 @Injectable()
 export class JobsService {
   private readonly logger = new Logger("Jobs");
-  private running = false;
+  private current: Promise<void> | null = null;
+  private again = false;
 
   constructor(
     @InjectModel(Job) private readonly jobs: typeof Job,
@@ -59,26 +62,38 @@ export class JobsService {
     });
   }
 
-  /** Deliver now instead of waiting for the next tick; used after commit. */
+  /**
+   * Deliver now instead of waiting for the next tick; used after commit.
+   * Vercel freezes the function once the response is sent, so waitUntil keeps it alive until delivery ends.
+   * Elsewhere waitUntil does nothing and the jobs simply run in the background.
+   */
   kick(): void {
-    setImmediate(() => void this.run());
+    waitUntil(this.run());
   }
 
   @Interval(50000)
-  async run(): Promise<void> {
-    if (this.running) return;
-    this.running = true;
+  run(): Promise<void> {
+    // A run in progress may already have made its last claim, so ask it to look once more.
+    this.again = true;
+    this.current ??= this.drain().finally(() => {
+      this.current = null;
+    });
+    return this.current;
+  }
+
+  private async drain(): Promise<void> {
     try {
-      for (
-        let batch = await this.claim();
-        batch.length;
-        batch = await this.claim()
-      )
-        await Promise.all(batch.map((j) => this.deliver(j)));
+      while (this.again) {
+        this.again = false;
+        for (
+          let batch = await this.claim();
+          batch.length;
+          batch = await this.claim()
+        )
+          await Promise.all(batch.map((j) => this.deliver(j)));
+      }
     } catch (e) {
       this.logger.error(`Job run failed: ${(e as Error).message}`);
-    } finally {
-      this.running = false;
     }
   }
 
@@ -173,7 +188,7 @@ export class JobsService {
       case "decline_notice":
         return this.declineNotice(lead);
       case "confirmation_email":
-        return this.emailApplicant(lead, CONFIRMATION_EMAIL);
+        return this.confirmApplication(lead);
       case "status_email": {
         const status = job.payload.status as LeadStatus;
         // A delayed "approved" must not arrive after the application was declined.
@@ -303,6 +318,19 @@ export class JobsService {
     });
   }
 
+  private async confirmApplication(lead: Lead): Promise<void> {
+    const { subject, text, html } = confirmationEmail(
+      lead,
+      this.config.getOrThrow<string>("SITE_URL"),
+    );
+    await this.messaging.email(
+      this.crypto.decrypt(lead.emailEnc),
+      subject,
+      text,
+      html,
+    );
+  }
+
   private async emailApplicant(
     lead: Lead,
     email: { subject: string; body: string },
@@ -314,7 +342,6 @@ export class JobsService {
     const fill = (t: string) =>
       t
         .replaceAll("{{reference}}", lead.reference)
-        .replaceAll("{{amount}}", `$${lead.loanAmount.toLocaleString("en-US")}`)
         .replaceAll("{{reason}}", reason);
     const text = [
       `Hi ${lead.firstName},`,

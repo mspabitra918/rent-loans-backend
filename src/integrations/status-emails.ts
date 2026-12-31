@@ -5,25 +5,6 @@ type Email = {
   body: string;
 };
 
-/** Sent when an application is submitted and successfully passes initial screening. */
-export const CONFIRMATION_EMAIL: Email = {
-  subject: "Loan Application Received – {{reference}}",
-  body: `Dear Applicant,
-
-Thank you for choosing us for your financial needs.
-
-We are pleased to confirm that we have successfully received your loan application for {{amount}}.
-
-Our team will review your application and contact you shortly to discuss the next steps. Please keep your phone available, as we may need to speak with you to complete the verification process.
-
-Please note that receiving this confirmation does not guarantee loan approval. All applications are subject to further review and verification.
-
-Thank you for your interest and trust.
-
-Best regards,
-Customer Support Team`,
-};
-
 /** Sent when the applicant's loan application status changes. */
 export const STATUS_EMAILS: Record<LeadStatus, Email> = {
   // Only reached when staff reopen a rejected application.
