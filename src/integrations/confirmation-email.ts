@@ -1,12 +1,12 @@
 /** Shown in the applicant's email. Keep in step with frontend/src/config/site.ts. */
 const COMPANY = {
-  name: 'Tilton Loans',
-  phone: { display: '(747) 202-5223', e164: '+17472025223' },
-  address: '126 E Jefferson St, Tipton, IN 46072',
+  name: "Tilton Loans",
+  phone: { display: "(747) 202-5223", e164: "+17472025223" },
+  address: "126 E Jefferson St, Tipton, IN 46072",
 };
 
 const NEXT_STEPS =
-  'Our team will contact you shortly to verify your details. Pre-approval is not a final approval: your loan is subject to verification and review.';
+  "Our team will contact you shortly to verify your details. Pre-approval is not a final approval: your loan is subject to verification and review.";
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -16,22 +16,25 @@ export function confirmationEmail(
   lead: { firstName: string; reference: string; loanAmount: number },
   siteUrl: string,
 ): { subject: string; text: string; html: string } {
-  const amount = lead.loanAmount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-  const url = siteUrl.replace(/\/$/, '');
-  const website = url.replace(/^https?:\/\//, '');
-  const intro = 'Your loan application has been received and pre-approved.';
+  const amount = lead.loanAmount.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+  });
+  const url = siteUrl.replace(/\/$/, "");
+  const website = url.replace(/^https?:\/\//, "");
+  const intro = "Your loan application has been received.";
 
   const text = [
-    'Application received',
+    "Application received",
     `Hi ${lead.firstName},`,
     intro,
     `Application ID: ${lead.reference}\nLoan Amount: ${amount}`,
     NEXT_STEPS,
     `${COMPANY.name} Support\n${COMPANY.phone.display}\n${COMPANY.address}\n${url}`,
-  ].join('\n\n');
+  ].join("\n\n");
 
   // Email apps ignore stylesheets and modern layout, so this uses tables and inline styles.
-  const row = (label: string, value: string, border = '') => `
+  const row = (label: string, value: string, border = "") => `
             <tr>
               <td style="padding:14px 16px;color:#4d6058;${border}">${label}</td>
               <td align="right" style="padding:14px 16px;font-weight:bold;${border}">${escapeHtml(value)}</td>
@@ -53,7 +56,7 @@ export function confirmationEmail(
             <h1 style="margin:0 0 20px;font-size:24px;line-height:1.2;">Application received</h1>
             <p style="margin:0 0 16px;">Hi ${escapeHtml(lead.firstName)},</p>
             <p style="margin:0 0 20px;">${intro}</p>
-            <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #d9e3de;background:#eff5f2;font-size:16px;">${row('Application ID', lead.reference, 'border-bottom:1px solid #d9e3de;')}${row('Loan Amount', amount)}
+            <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #d9e3de;background:#eff5f2;font-size:16px;">${row("Application ID", lead.reference, "border-bottom:1px solid #d9e3de;")}${row("Loan Amount", amount)}
             </table>
             <p style="margin:20px 0 0;">${NEXT_STEPS}</p>
           </td></tr>
