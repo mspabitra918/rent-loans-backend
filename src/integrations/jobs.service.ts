@@ -251,7 +251,7 @@ export class JobsService {
     // No applicant details: these messages leave our systems.
     const when =
       lead.verificationChoice === "call_now" ? "now" : "within 5 minutes";
-    const text = `Call request ${lead.reference}: call ${when}. Open the queue: ${this.config.get("SITE_URL")}/admin`;
+    const text = `Call request ${lead.reference}: call ${when}. Open the queue: ${this.config.get("ADMIN_URL", "http://localhost:3001").replace(/\/$/, "")}/admin`;
     const done: string[] = job.payload.done ?? [];
     let failure: Error | undefined;
     for (const target of targets.filter((t) => !done.includes(t.id))) {

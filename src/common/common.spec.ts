@@ -82,5 +82,5 @@ test('unsafe production configuration stops startup', () => {
   const key = 'a'.repeat(64);
   const env = { DB_NAME: 'x', DB_USER: 'x', SITE_URL: 'http://x.test', ENCRYPTION_KEY: key, HASH_KEY: key, JWT_SECRET: key };
   expect(() => validateEnv(env)).not.toThrow();
-  expect(() => validateEnv({ ...env, NODE_ENV: 'production' })).toThrow(/SMS_DRIVER[\s\S]*TURNSTILE[\s\S]*https/);
+  expect(() => validateEnv({ ...env, NODE_ENV: 'production' })).toThrow(/SMS_DRIVER[\s\S]*TURNSTILE[\s\S]*SITE_URL[\s\S]*ADMIN_URL/);
 });

@@ -15,6 +15,7 @@ export function validateEnv(env: Record<string, string>): Record<string, string>
     if (env.EMAIL_DRIVER !== 'smtp') errors.push('EMAIL_DRIVER=log is for development only');
     if (!env.TURNSTILE_SECRET) errors.push('TURNSTILE_SECRET is required in production');
     if (!env.SITE_URL?.startsWith('https://')) errors.push('SITE_URL must use https in production');
+    if (!env.ADMIN_URL?.startsWith('https://')) errors.push('ADMIN_URL must be set and use https in production');
   }
   if (errors.length) throw new Error(`Invalid configuration:\n- ${errors.join('\n- ')}`);
   return env;
