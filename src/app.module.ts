@@ -2,6 +2,7 @@ import { Controller, Get, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ApiTags } from '@nestjs/swagger';
 import { InjectConnection, SequelizeModule } from '@nestjs/sequelize';
 import { SkipThrottle, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { Sequelize } from 'sequelize-typescript';
@@ -14,6 +15,7 @@ import { MODELS } from './models';
 import { PublicModule } from './public/public.module';
 import { WebhooksController } from './webhooks/webhooks.controller';
 
+@ApiTags('Health')
 @Controller('health')
 @SkipThrottle()
 class HealthController {

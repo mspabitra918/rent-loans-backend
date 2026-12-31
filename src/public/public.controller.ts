@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Ip, Post, Query, Req } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { ACCOUNT_TYPES, EMPLOYMENT_TYPES, PAY_FREQUENCIES } from '../common/constants';
@@ -11,6 +12,7 @@ import { CaptchaService } from './captcha.service';
 import { ApplicationDto, SendOtpDto, VerifyOtpDto } from './dto';
 import { OtpService } from './otp.service';
 
+@ApiTags('Public')
 @Controller('public')
 export class PublicController {
   constructor(
@@ -39,6 +41,7 @@ export class PublicController {
   }
 
   @Get('callback-slots')
+  @ApiQuery({ name: 'timezone', required: false, example: 'America/New_York' })
   async slots(@Query('timezone') timezone?: string) {
     const { callingHours } = await this.settings.all();
     const tz = isTimezone(timezone) ? timezone : callingHours.timezone;

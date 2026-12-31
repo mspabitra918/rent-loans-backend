@@ -8,6 +8,7 @@ import {
   Res,
   UseGuards,
 } from "@nestjs/common";
+import { ApiCookieAuth, ApiProperty, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { IsEmail, IsString, Matches, MaxLength } from "class-validator";
 import type { Request, Response } from "express";
@@ -16,14 +17,19 @@ import { AuthGuard, CurrentUser, SESSION_COOKIE } from "./auth.guard";
 import { AuthService, SESSION_HOURS } from "./auth.service";
 
 class LoginDto {
-  @IsEmail() email: string;
-  @IsString() @MaxLength(200) password: string;
+  @ApiProperty({ format: "email" }) @IsEmail() email: string;
+  @ApiProperty({ maxLength: 200 }) @IsString() @MaxLength(200) password: string;
 }
 class MfaDto {
-  @IsString() @MaxLength(1000) mfaToken: string;
+  @ApiProperty({ description: "Returned by POST /api/auth/login" })
+  @IsString()
+  @MaxLength(1000)
+  mfaToken: string;
+  @ApiProperty({ example: "123456" })
   @Matches(/^\d{6}$/, { message: "Enter the 6-digit code" }) code: string;
 }
 
+@ApiTags("Auth")
 @Controller("auth")
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
@@ -56,12 +62,14 @@ export class AuthController {
   }
 
   @Get("me")
+  @ApiCookieAuth()
   @UseGuards(AuthGuard)
   me(@CurrentUser() user: User) {
     return { user: this.auth.publicUser(user) };
   }
 
   @Post("logout")
+  @ApiCookieAuth()
   @HttpCode(200)
   @UseGuards(AuthGuard)
   async logout(

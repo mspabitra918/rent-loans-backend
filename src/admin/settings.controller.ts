@@ -1,5 +1,6 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, NotFoundException, Param, ParseEnumPipe, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { ApiCookieAuth, ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AuthGuard, CurrentUser, Roles } from '../auth/auth.guard';
 import { AuditService } from '../common/audit.service';
@@ -13,6 +14,8 @@ import { ConsentTextDto, CreateBankDto, CreateUserDto, JobFilterDto, PageDto, Se
 const ID = new ParseUUIDPipe();
 const CONSENT_KEY = new ParseEnumPipe({ application: 'application', marketing: 'marketing' });
 
+@ApiTags('Admin: settings')
+@ApiCookieAuth()
 @Controller('admin')
 @UseGuards(AuthGuard)
 @Roles('admin')
@@ -92,6 +95,7 @@ export class SettingsController {
   }
 
   @Put('consent-texts/:key')
+  @ApiParam({ name: 'key', enum: ['application', 'marketing'] })
   async putConsent(@Param('key', CONSENT_KEY) key: ConsentKey, @Body() dto: ConsentTextDto, @Req() req: Request) {
     await this.audit.log(req, 'consent.publish', key);
     return consentView(await this.settings.publishConsent(key, dto.body.trim()));

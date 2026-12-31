@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import { ApiCookieAuth, ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { AuthGuard, CurrentUser, Roles } from '../auth/auth.guard';
 import { AuditService } from '../common/audit.service';
@@ -20,6 +21,8 @@ export function csvCell(value: unknown): string {
 const EXPORT_COLUMNS = ['reference', 'createdAt', 'status', 'firstName', 'lastName', 'phone', 'email', 'state', 'loanAmount', 'angle', 'verificationChoice', 'callbackAt', 'timezone', 'doNotCall'] as const;
 const ID = new ParseUUIDPipe();
 
+@ApiTags('Admin: leads')
+@ApiCookieAuth()
 @Controller('admin')
 @UseGuards(AuthGuard)
 export class LeadsController {
@@ -39,7 +42,7 @@ export class LeadsController {
     return result;
   }
 
-  @Get('leads/export') @Roles('admin')
+  @Get('leads/export') @Roles('admin') @ApiProduces('text/csv')
   async export(@Query() filter: LeadFilterDto, @Req() req: Request, @Res() res: Response) {
     const rows = await this.leads.exportRows(filter);
     await this.audit.log(req, 'leads.export', undefined, { count: rows.length, status: filter.status, from: filter.from, to: filter.to });
@@ -109,6 +112,7 @@ export class LeadsController {
   }
 
   @Get('suppressions')
+  @ApiQuery({ name: 'search', required: false, description: 'Phone number' })
   async listSuppressions(@Query('search') search?: string) {
     const phone = normalizePhone(search);
     if (search && !phone) return [];
