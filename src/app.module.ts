@@ -1,6 +1,6 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ApiTags } from '@nestjs/swagger';
 import { InjectConnection, SequelizeModule } from '@nestjs/sequelize';
@@ -9,6 +9,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { CommonModule } from './common/common.module';
+import { databaseOptions } from './common/database';
 import { validateEnv } from './common/env';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { MODELS } from './models';
@@ -32,12 +33,8 @@ class HealthController {
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     SequelizeModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (c: ConfigService) => ({
-        dialect: 'postgres' as const,
-        host: c.get('DB_HOST') || 'localhost', port: Number(c.get('DB_PORT') || 5432),
-        database: c.getOrThrow<string>('DB_NAME'), username: c.getOrThrow<string>('DB_USER'), password: c.get('DB_PASSWORD') || undefined,
-        dialectOptions: c.get('DB_SSL') === 'true' ? { ssl: { require: true, rejectUnauthorized: true, ca: c.get('DB_SSL_CA') || undefined } } : {},
+      useFactory: () => ({
+        ...databaseOptions(process.env),
         // The schema belongs to the sequelize-cli migrations; the app never alters it.
         models: MODELS, synchronize: false, autoLoadModels: false, logging: false, pool: { max: 15 },
       }),

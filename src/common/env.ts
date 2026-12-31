@@ -55,8 +55,13 @@ export function validateEnv(
 ): Record<string, string> {
   const errors: string[] = [];
 
-  for (const key of ["DB_NAME", "DB_USER", "SITE_URL"]) {
-    if (!env[key]) errors.push(`${key} is required`);
+  if (!env.SITE_URL) errors.push("SITE_URL is required");
+  if (env.DATABASE_URL) {
+    if (!/^postgres(ql)?:\/\//.test(env.DATABASE_URL) || !URL.canParse(env.DATABASE_URL))
+      errors.push("DATABASE_URL must be a postgresql:// URL");
+  } else {
+    for (const key of ["DB_NAME", "DB_USER"])
+      if (!env[key]) errors.push(`${key} is required when DATABASE_URL is not set`);
   }
 
   for (const key of ["ENCRYPTION_KEY", "HASH_KEY", "JWT_SECRET"]) {

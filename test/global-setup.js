@@ -6,7 +6,7 @@ module.exports = async () => {
   const database = process.env.DB_NAME_TEST || 'rent_loan_test';
   if (!database.includes('test')) throw new Error(`Refusing to reset "${database}": the test database name must contain "test".`);
   Object.assign(process.env, {
-    NODE_ENV: 'test', DB_NAME: database, SITE_URL: 'https://loans.test', TRUST_PROXY_HOPS: '1',
+    NODE_ENV: 'test', DATABASE_URL: '', DB_NAME: database, SITE_URL: 'https://loans.test', TRUST_PROXY_HOPS: '1',
     ENCRYPTION_KEY: randomBytes(32).toString('hex'), HASH_KEY: randomBytes(32).toString('hex'), JWT_SECRET: randomBytes(32).toString('hex'),
     SEED_ADMIN_EMAIL: 'admin@loans.test', SEED_ADMIN_PASSWORD: 'correct-horse-battery',
     OTP_REQUIRED: 'true', SMS_DRIVER: 'log', EMAIL_DRIVER: 'log', ALERT_PHONES: '+12125550100', TURNSTILE_SECRET: '',
