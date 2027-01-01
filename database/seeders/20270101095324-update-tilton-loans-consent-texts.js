@@ -1,6 +1,6 @@
 "use strict";
 
-const version = "draft-2026-12-24";
+const version = "draft-2027-01-01";
 
 module.exports = {
   up: (q) =>
